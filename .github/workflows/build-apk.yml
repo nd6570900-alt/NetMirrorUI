@@ -1,0 +1,50 @@
+```yaml
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Expo Project & Install Packages
+        run: |
+          npx create-expo-app@latest StreamingApp --template blank --yes
+          cp App.js StreamingApp/App.js
+          cd StreamingApp
+          npx expo install expo-av @react-native-async-storage/async-storage
+
+      - name: Generate Android Native Project (Prebuild)
+        run: |
+          cd StreamingApp
+          npx expo prebuild --platform android --non-interactive
+
+      - name: Build Signed Debug APK
+        run: |
+          cd StreamingApp/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetMirrorUI-APK
+          path: StreamingApp/android/app/
